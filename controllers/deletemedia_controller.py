@@ -1,33 +1,7 @@
 import config
 from views.message_view import send_text
 from services.media_cleanup_service import delete_random_media_for_model
-from models.database import SessionLocal
-from models.model_entity import Model
-
-
-def _resolve_model_name(user_input: str) -> str | None:
-    """
-    Normalize user input to match stored model names.
-    Strategy:
-    - Trim
-    - Lowercase
-    - Match by last token (since models are stored by last name)
-    """
-    if not user_input:
-        return None
-
-    tokens = user_input.strip().split()
-    last_name = tokens[-1].lower()
-
-    session = SessionLocal()
-    try:
-        models = session.query(Model).all()
-        for m in models:
-            if m.name.lower() == last_name:
-                return m.name
-        return None
-    finally:
-        session.close()
+from services.model_service import resolve_model_name, find_model_matches
 
 
 async def deletemedia_command(update, context):
@@ -61,9 +35,18 @@ async def deletemedia_command(update, context):
     else:
         model_input = " ".join(context.args)
 
-    model_name = _resolve_model_name(model_input)
+    model_name = resolve_model_name(model_input)
 
     if not model_name:
+        matches = find_model_matches(model_input)
+        if len(matches) > 1:
+            await send_text(
+                context.bot,
+                chat_id,
+                "❌ Multiple matches: " + ", ".join(matches[:8])
+            )
+            return
+
         await send_text(
             context.bot,
             chat_id,
