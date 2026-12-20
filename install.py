@@ -1,4 +1,5 @@
 from pathlib import Path
+import secrets
 import sys
 
 try:
@@ -37,11 +38,18 @@ def prompt_value(key: str, default_value: str = "", secret: bool = False) -> str
     return value or default_value
 
 
+PLACEHOLDERS = {
+    "change-me-generate-a-long-random-token",
+    "change-me-use-a-strong-unique-password",
+}
+
+
 def coalesce_value(current: dict, defaults: dict, key: str, fallback: str = "") -> str:
     value = current.get(key, "").strip()
-    if value:
+    if value and value not in PLACEHOLDERS:
         return value
-    return defaults.get(key, fallback)
+    default = defaults.get(key, fallback).strip()
+    return "" if default in PLACEHOLDERS else default
 
 
 def ensure_env_cli() -> int:
@@ -51,23 +59,26 @@ def ensure_env_cli() -> int:
     print("VaultGalleryBot installer (CLI fallback)")
     print("----------------------------------------")
     print("Leave a prompt empty to use the default value.")
-    print("Web admin credentials use defaults from the README.")
+    print("A random admin token will be generated if left blank. You must set a strong admin password.")
 
     web_admin_token = coalesce_value(
-        current, defaults, "WEB_ADMIN_TOKEN", "[removed-default-token]"
+        current, defaults, "WEB_ADMIN_TOKEN", secrets.token_urlsafe(32)
     )
     web_admin_user = coalesce_value(current, defaults, "WEB_ADMIN_USER", "admin")
-    web_admin_pass = coalesce_value(current, defaults, "WEB_ADMIN_PASS", "[removed-default-password]")
+    web_admin_pass = coalesce_value(current, defaults, "WEB_ADMIN_PASS", "")
 
     web_admin_token = prompt_value("WEB_ADMIN_TOKEN", web_admin_token)
     web_admin_user = prompt_value("WEB_ADMIN_USER", web_admin_user)
     web_admin_pass = prompt_value("WEB_ADMIN_PASS", web_admin_pass, True)
+    if not web_admin_pass:
+        print("WEB_ADMIN_PASS is required; no file was written.")
+        return 1
 
     content = "\n".join(
         [
             f"WEB_ADMIN_TOKEN={web_admin_token or '[removed-default-token]'}",
             f"WEB_ADMIN_USER={web_admin_user or 'admin'}",
-            f"WEB_ADMIN_PASS={web_admin_pass or '[removed-default-password]'}",
+            f"WEB_ADMIN_PASS={web_admin_pass}",
             "",
         ]
     )
@@ -101,10 +112,10 @@ def ensure_env_gui() -> int:
         fields[key] = var
 
     web_admin_token = coalesce_value(
-        current, defaults, "WEB_ADMIN_TOKEN", "[removed-default-token]"
+        current, defaults, "WEB_ADMIN_TOKEN", secrets.token_urlsafe(32)
     )
     web_admin_user = coalesce_value(current, defaults, "WEB_ADMIN_USER", "admin")
-    web_admin_pass = coalesce_value(current, defaults, "WEB_ADMIN_PASS", "[removed-default-password]")
+    web_admin_pass = coalesce_value(current, defaults, "WEB_ADMIN_PASS", "")
     add_field(1, "WEB_ADMIN_TOKEN", "WEB_ADMIN_TOKEN", web_admin_token, True)
     add_field(2, "WEB_ADMIN_USER", "WEB_ADMIN_USER", web_admin_user, False)
     add_field(3, "WEB_ADMIN_PASS", "WEB_ADMIN_PASS", web_admin_pass, True)
@@ -113,6 +124,11 @@ def ensure_env_gui() -> int:
         web_admin_token_value = fields["WEB_ADMIN_TOKEN"].get().strip()
         web_admin_user_value = fields["WEB_ADMIN_USER"].get().strip()
         web_admin_pass_value = fields["WEB_ADMIN_PASS"].get().strip()
+        if not web_admin_pass_value:
+            messagebox.showerror("Missing password", "Set a strong WEB_ADMIN_PASS before saving.")
+            return
+        if not web_admin_token_value:
+            web_admin_token_value = secrets.token_urlsafe(32)
 
         content = "\n".join(
             [

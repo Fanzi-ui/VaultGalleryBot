@@ -61,8 +61,12 @@ def require_admin_token(request: Request) -> None:
 
 def verify_admin_credentials(username: str, password: str) -> bool:
     admin_user = os.getenv("WEB_ADMIN_USER", "admin")
-    admin_pass = os.getenv("WEB_ADMIN_PASS", "[removed-default-password]")
-    return username == admin_user and password == admin_pass
+    admin_pass = os.getenv("WEB_ADMIN_PASS", "")
+    if not admin_pass:
+        return False
+    return secrets.compare_digest(username, admin_user) and secrets.compare_digest(
+        password, admin_pass
+    )
 
 
 def is_login_blocked(ip: str) -> tuple[bool, int]:

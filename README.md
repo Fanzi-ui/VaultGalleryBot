@@ -116,10 +116,7 @@ chmod +x run.sh
 - `WEB_ADMIN_TOKEN`: token for API access
 - `WEB_ADMIN_USER` / `WEB_ADMIN_PASS`: login credentials
 
-Defaults used automatically:
-- `WEB_ADMIN_TOKEN=[removed-default-token]`
-- `WEB_ADMIN_USER=admin`
-- `WEB_ADMIN_PASS=[removed-default-password]`
+There are no default credentials. The installer generates a random `WEB_ADMIN_TOKEN` if you leave it blank, and you must set a strong, unique `WEB_ADMIN_PASS`.
 
 After saving, the web UI starts automatically.
 
@@ -140,9 +137,9 @@ After saving, the web UI starts automatically.
 
 ## ⚙️ Environment Variables
 
-- `WEB_ADMIN_TOKEN`: token for session validation (default `[removed-default-token]`)
+- `WEB_ADMIN_TOKEN`: token for session validation (required; generate a long random value)
 - `WEB_ADMIN_USER`: admin username (default `admin`)
-- `WEB_ADMIN_PASS`: admin password (default `[removed-default-password]`)
+- `WEB_ADMIN_PASS`: admin password (required; use a strong, unique password)
 - `WEB_SECURE_COOKIES`: set `true` when using HTTPS (default `false`)
 - `DATABASE_URL`: SQLAlchemy URL (default `sqlite:///gallery.db`)
 
